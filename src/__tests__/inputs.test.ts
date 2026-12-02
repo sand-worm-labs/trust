@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { addBlockGroup, BlockType, getBlocks, getLayout } from '@sandworm/editor';
 import * as Y from 'yjs';
 
-import { hashCode, extractInputs, ranAt } from '../inputs.ts';
+import { hashCode } from '../core/hash.ts';
+import { extractInputs, ranAt } from '../notebook/inputs.ts';
 
 const CELL_ID = '11111111-1111-4111-8111-111111111111';
 

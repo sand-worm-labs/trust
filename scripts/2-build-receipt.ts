@@ -1,11 +1,8 @@
 // Step 2: read the finding's notebook, commit to its inputs and run time, and publish the receipt.
 
-import { publicClient } from '../src/chain.ts';
-import { required } from '../src/config.ts';
-import { extractInputs, ranAt } from '../src/inputs.ts';
-import { publish } from '../src/ipfs.ts';
-import { buildReceipt } from '../src/receipt.ts';
-import { loadNotebook } from '../src/sandworm.ts';
+import { publish } from '../src/index.ts';
+import { extractInputs, loadNotebook, ranAt } from '../src/notebook/index.ts';
+import { pinning, required, sandwormApi, trust } from './env.ts';
 import { loadState, need, saveState } from './state.ts';
 
 // =====================================
@@ -19,12 +16,12 @@ async function main() {
     .map(id => id.trim())
     .filter(Boolean);
 
-  const ydoc = await loadNotebook(notebook);
+  const ydoc = await loadNotebook(sandwormApi(), notebook);
   const inputs = extractInputs(ydoc, cellIds);
-  // The Monad block when the receipt was made: a timestamp anchor, not a data version.
-  const blockNumber = (await publicClient().getBlockNumber()).toString();
+  // The chain's block when the receipt was made: a timestamp anchor, not a data version.
+  const blockNumber = (await trust.publicClient.getBlockNumber()).toString();
 
-  const { receipt, bytes, requestHash } = buildReceipt({
+  const { receipt, bytes, requestHash } = trust.buildReceipt({
     agentId,
     finding: required('FINDING'),
     notebook,
@@ -32,7 +29,7 @@ async function main() {
     ranAt: ranAt(ydoc, cellIds),
     blockNumber,
   });
-  const receiptURI = await publish(bytes, `sandworm-receipt-${requestHash.slice(2, 10)}.json`);
+  const receiptURI = await publish(bytes, `sandworm-receipt-${requestHash.slice(2, 10)}.json`, pinning);
 
   saveState({ receiptURI, requestHash, inputHash: receipt.inputHash });
   console.log(`Receipt for agent ${agentId}: ${inputs.length} cell(s), ran at ${receipt.ranAt}`);

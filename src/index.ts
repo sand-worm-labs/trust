@@ -1,25 +1,23 @@
-// The trust layer as a library: what the API, the MCP server and the scripts share.
+// The chain-neutral part. The registries of a chain come from '@sand-worm-labs/trust/base' or '/monad'.
 
+export { canonicalJson, hashCanonical, keccakText, normalizeText, type Json } from './core/canonical.ts';
 export {
   IDENTITY_ABI,
   VALIDATION_ABI,
-  addressUrl,
-  agentOwner,
-  publicClient,
-  tokenUrl,
-  txUrl,
-  validationStatus,
-  wallet,
-  walletFrom,
+  createTrust,
+  type Trust,
   type TrustWallet,
-} from './chain.ts';
-export { canonicalJson, hashCanonical, keccakText, normalizeText, type Json } from './canonical.ts';
-export { REGISTRIES, TAG, agentRegistry, chain, network, type TrustNetwork } from './config.ts';
-export { NotRunError, extractInputs, hashCode, hashInputs, ranAt, runnableCellIds, type CellInput } from './inputs.ts';
-export { fetchBytes, publish } from './ipfs.ts';
+  type ValidationRequest,
+  type ValidationResponse,
+  type ValidationStatus,
+} from './core/client.ts';
+export { agentRegistry, type Deployment } from './core/deployment.ts';
+export { hashCode, hashInputs, type CellInput } from './core/hash.ts';
+export { fetchBytes, publish } from './core/ipfs.ts';
 export {
   RECEIPT_TYPE,
   REPORT_TYPE,
+  TAG,
   buildReceipt,
   encode,
   inputHashIsConsistent,
@@ -27,4 +25,5 @@ export {
   score,
   type Checks,
   type Receipt,
-} from './receipt.ts';
+  type ReceiptDraft,
+} from './core/receipt.ts';

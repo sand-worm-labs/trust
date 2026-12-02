@@ -15,12 +15,8 @@ import {
 } from '@sandworm/editor';
 import type * as Y from 'yjs';
 
-import { hashCanonical, normalizeText, type Json } from './canonical.ts';
-
-// =====================================
-// ⬢ Types
-// =====================================
-export type CellInput = { cellId: string; kind: string } & { [key: string]: Json };
+import { normalizeText, type Json } from '../core/canonical.ts';
+import type { CellInput } from '../core/hash.ts';
 
 // =====================================
 // ⬢ Reading cells
@@ -111,15 +107,6 @@ export function extractInputs(ydoc: Y.Doc, cellIds: string[]): CellInput[] {
     return { cellId, ...input } as CellInput;
   });
 }
-
-// The code and parameters alone: what must still be in the notebook for it to be "the same".
-export const hashCode = (inputs: CellInput[]) => hashCanonical(inputs as unknown as Json);
-
-// The code plus when it ran. Output changes as the data does; the run time says which
-// moment's data the finding came from, so a later difference in results is explained
-// by time and not by someone altering the inputs.
-export const hashInputs = (inputs: CellInput[], ranAt: string) =>
-  hashCanonical({ cells: inputs as unknown as Json, ranAt });
 
 // A notebook whose cells have never run: nothing says which data the finding came from.
 export class NotRunError extends Error {

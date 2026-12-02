@@ -5,9 +5,9 @@
 import { getBlocks, getResultStatus } from '@sandworm/editor';
 import * as Y from 'yjs';
 
-import { optional, required } from './config.ts';
-
 export type NotebookRef = { workspaceId: string; notebookId: string };
+// The Sandworm API, and a token that can read the notebook (a published one is enough)
+export type SandwormApi = { apiUrl: string; token: string };
 
 type ViewReport = { status: 'running' | 'idle'; state: string };
 
@@ -17,9 +17,9 @@ const MAX_POLLS = 12;
 // =====================================
 // ⬢ Requests
 // =====================================
-async function call(ref: NotebookRef, path: string, init: RequestInit = {}): Promise<ViewReport> {
-  const base = (optional('SANDWORM_API_URL') ?? 'http://localhost:8003/api').replace(/\/$/, '');
-  const token = required('SANDWORM_TOKEN');
+async function call(api: SandwormApi, ref: NotebookRef, path: string, init: RequestInit = {}): Promise<ViewReport> {
+  const base = api.apiUrl.replace(/\/$/, '');
+  const { token } = api;
   const url = `${base}/workspaces/${ref.workspaceId}/documents/${ref.notebookId}/${path}`;
   const res = await fetch(url, {
     ...init,
@@ -43,15 +43,15 @@ const toDoc = (report: ViewReport): Y.Doc => {
 // =====================================
 // ⬢ Load and re-run
 // =====================================
-export async function loadNotebook(ref: NotebookRef): Promise<Y.Doc> {
-  return toDoc(await call(ref, 'view'));
+export async function loadNotebook(api: SandwormApi, ref: NotebookRef): Promise<Y.Doc> {
+  return toDoc(await call(api, ref, 'view'));
 }
 
 // Runs every cell again and waits for it, following a run that outlasts one request.
-export async function rerunNotebook(ref: NotebookRef): Promise<Y.Doc> {
-  let report = await call(ref, 'view/run', { method: 'POST', body: JSON.stringify({ waitSeconds: RERUN_WAIT_SECONDS }) });
+export async function rerunNotebook(api: SandwormApi, ref: NotebookRef): Promise<Y.Doc> {
+  let report = await call(api, ref, 'view/run', { method: 'POST', body: JSON.stringify({ waitSeconds: RERUN_WAIT_SECONDS }) });
   for (let poll = 0; report.status === 'running' && poll < MAX_POLLS; poll++) {
-    report = await call(ref, `view?waitSeconds=${RERUN_WAIT_SECONDS}`);
+    report = await call(api, ref, `view?waitSeconds=${RERUN_WAIT_SECONDS}`);
   }
   if (report.status === 'running') throw new Error('The notebook is still running after the wait: try again');
   return toDoc(report);

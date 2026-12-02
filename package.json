@@ -1,12 +1,54 @@
 {
-  "name": "@sandworm/trust",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Onchain trust layer for Sandworm notebooks: ERC-8004 identity and validation on Monad",
+  "name": "@sand-worm-labs/trust",
+  "version": "0.2.0",
+  "description": "ERC-8004 identity and validation for any app, on Base and Monad",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./base": {
+      "types": "./types/base/index.d.ts",
+      "import": "./dist/esm/base/index.js",
+      "require": "./dist/cjs/base/index.js"
+    },
+    "./monad": {
+      "types": "./types/monad/index.d.ts",
+      "import": "./dist/esm/monad/index.js",
+      "require": "./dist/cjs/monad/index.js"
+    },
+    "./notebook": {
+      "types": "./types/notebook/index.d.ts",
+      "import": "./dist/esm/notebook/index.js",
+      "require": "./dist/cjs/notebook/index.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "base": [
+        "./types/base/index.d.ts"
+      ],
+      "monad": [
+        "./types/monad/index.d.ts"
+      ],
+      "notebook": [
+        "./types/notebook/index.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "types"
+  ],
   "scripts": {
     "register-agent": "node --env-file=.env scripts/1-register-agent.ts",
     "build-receipt": "node --env-file=.env scripts/2-build-receipt.ts",
@@ -16,29 +58,37 @@
     "sample": "node --env-file=.env scripts/sample.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test 'src/**/*.test.ts'",
-    "build": "rm -rf dist types && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && echo '{\"type\": \"commonjs\"}' > dist/cjs/package.json"
+    "build": "rm -rf dist types && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && echo '{\"type\": \"commonjs\"}' > dist/cjs/package.json",
+    "prepublishOnly": "pnpm test && pnpm typecheck && pnpm build"
   },
   "dependencies": {
-    "@sandworm/editor": "workspace:*",
-    "viem": "^2.57.2",
+    "viem": "^2.57.2"
+  },
+  "peerDependencies": {
+    "@sandworm/editor": "^1.0.0",
     "yjs": "^13.6.14"
   },
-  "devDependencies": {
-    "@types/node": "^22.10.0",
-    "typescript": "^5.9.2"
-  },
-  "main": "./dist/cjs/index.js",
-  "module": "./dist/esm/index.js",
-  "types": "./types/index.d.ts",
-  "exports": {
-    ".": {
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.js",
-      "types": "./types/index.d.ts"
+  "peerDependenciesMeta": {
+    "@sandworm/editor": {
+      "optional": true
+    },
+    "yjs": {
+      "optional": true
     }
   },
-  "files": [
-    "dist",
-    "types"
-  ]
+  "devDependencies": {
+    "@sandworm/editor": "npm:@sand-worm-labs/editor@^1.0.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.2",
+    "yjs": "^13.6.14"
+  },
+  "packageManager": "pnpm@10.17.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sand-worm-labs/trust.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "public"
+  }
 }

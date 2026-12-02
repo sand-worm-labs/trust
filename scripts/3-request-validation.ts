@@ -2,8 +2,7 @@
 
 import type { Address, Hex } from 'viem';
 
-import { publicClient, txUrl, VALIDATION_ABI, wallet } from '../src/chain.ts';
-import { optional, REGISTRIES } from '../src/config.ts';
+import { optional, trust, wallet } from './env.ts';
 import { loadState, need, saveState } from './state.ts';
 
 // =====================================
@@ -26,21 +25,12 @@ async function main() {
   const requestHash = need(state, 'requestHash', 'build-receipt') as Hex;
   const validator = validatorAddress();
 
-  const { account, client } = wallet('AGENT_PRIVATE_KEY');
-  const chain = publicClient();
-  const { request } = await chain.simulateContract({
-    account,
-    address: REGISTRIES.validation,
-    abi: VALIDATION_ABI,
-    functionName: 'validationRequest',
-    args: [validator, agentId, receiptURI, requestHash],
-  });
-  const hash = await client.writeContract(request);
-  const receipt = await chain.waitForTransactionReceipt({ hash });
+  const agent = wallet('AGENT_PRIVATE_KEY');
+  const { hash, blockNumber } = await trust.requestValidation(agent, { validator, agentId, requestURI: receiptURI, requestHash });
 
-  saveState({ requestTx: hash, requestBlock: receipt.blockNumber.toString() });
+  saveState({ requestTx: hash, requestBlock: blockNumber.toString() });
   console.log(`Validation requested from ${validator} for agent ${agentId}`);
-  console.log(`  tx ${txUrl(hash)}`);
+  console.log(`  tx ${trust.txUrl(hash)}`);
 }
 
 await main();

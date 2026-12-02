@@ -1,11 +1,7 @@
-// Step 1: register Sandworm as an ERC-8004 agent on Monad and save its agentId.
+// Step 1: register the app's agent as an ERC-8004 agent and save its agentId.
 
-import { parseEventLogs } from 'viem';
-
-import { IDENTITY_ABI, publicClient, tokenUrl, txUrl, wallet } from '../src/chain.ts';
-import { optional, REGISTRIES, required } from '../src/config.ts';
-import { publish } from '../src/ipfs.ts';
-import { encode } from '../src/receipt.ts';
+import { encode, publish } from '../src/index.ts';
+import { optional, pinning, required, trust, wallet } from './env.ts';
 import { loadState, saveState } from './state.ts';
 
 // =====================================
@@ -32,28 +28,14 @@ async function main() {
   }
 
   const { bytes } = encode(registrationFile());
-  const agentURI = await publish(bytes, 'sandworm-agent.json');
-  const { account, client } = wallet('AGENT_PRIVATE_KEY');
-  const chain = publicClient();
-
-  const { request } = await chain.simulateContract({
-    account,
-    address: REGISTRIES.identity,
-    abi: IDENTITY_ABI,
-    functionName: 'register',
-    args: [agentURI],
-  });
-  const hash = await client.writeContract(request);
-  const receipt = await chain.waitForTransactionReceipt({ hash });
-
-  const [registered] = parseEventLogs({ abi: IDENTITY_ABI, eventName: 'Registered', logs: receipt.logs });
-  const agentId = (registered?.args as { agentId?: bigint } | undefined)?.agentId;
-  if (agentId === undefined) throw new Error(`No Registered event in ${txUrl(hash)}`);
+  const agentURI = await publish(bytes, 'sandworm-agent.json', pinning);
+  const agent = wallet('AGENT_PRIVATE_KEY');
+  const { agentId, hash } = await trust.register(agent, agentURI);
 
   saveState({ agentId: agentId.toString(), registrationTx: hash, agentURI });
-  console.log(`Agent ${agentId} registered by ${account.address}`);
-  console.log(`  tx    ${txUrl(hash)}`);
-  console.log(`  agent ${tokenUrl(REGISTRIES.identity, agentId)}`);
+  console.log(`Agent ${agentId} registered by ${agent.account.address}`);
+  console.log(`  tx    ${trust.txUrl(hash)}`);
+  console.log(`  agent ${trust.tokenUrl(agentId)}`);
 }
 
 await main();

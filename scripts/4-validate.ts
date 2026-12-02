@@ -3,12 +3,9 @@
 
 import { keccak256, type Hex } from 'viem';
 
-import { publicClient, txUrl, VALIDATION_ABI, wallet } from '../src/chain.ts';
-import { REGISTRIES, TAG } from '../src/config.ts';
-import { extractInputs, hashCode, ranAt } from '../src/inputs.ts';
-import { fetchBytes, publish } from '../src/ipfs.ts';
-import { encode, inputHashIsConsistent, parseReceipt, REPORT_TYPE, score, type Checks } from '../src/receipt.ts';
-import { cellStates, loadNotebook, rerunNotebook } from '../src/sandworm.ts';
+import { encode, fetchBytes, hashCode, inputHashIsConsistent, parseReceipt, publish, REPORT_TYPE, score, type Checks } from '../src/index.ts';
+import { cellStates, extractInputs, loadNotebook, ranAt, rerunNotebook } from '../src/notebook/index.ts';
+import { gateway, optional, pinning, sandwormApi, trust, wallet } from './env.ts';
 import { loadState, saveState } from './state.ts';
 
 // =====================================
@@ -16,31 +13,25 @@ import { loadState, saveState } from './state.ts';
 // =====================================
 // From the chain, not from a file: the validator trusts nothing the agent hands over.
 async function findRequest(validator: Hex, requestHash?: Hex) {
-  const fromBlock = BigInt(loadState().requestBlock ?? process.env.FROM_BLOCK ?? '0');
-  const logs = await publicClient().getContractEvents({
-    address: REGISTRIES.validation,
-    abi: VALIDATION_ABI,
-    eventName: 'ValidationRequest',
-    args: { validatorAddress: validator, ...(requestHash ? { requestHash } : {}) },
-    fromBlock,
-  });
-  const latest = logs.at(-1);
+  const fromBlock = BigInt(loadState().requestBlock ?? optional('FROM_BLOCK') ?? '0');
+  const latest = (await trust.validationRequests(validator, { requestHash, fromBlock })).at(-1);
   if (!latest) throw new Error('No validation request for this validator (set FROM_BLOCK if it is older)');
-  return latest.args as { agentId: bigint; requestURI: string; requestHash: Hex };
+  return latest;
 }
 
 // =====================================
 // ⬢ Checks
 // =====================================
 async function check(request: { requestURI: string; requestHash: Hex }) {
-  const bytes = await fetchBytes(request.requestURI);
+  const bytes = await fetchBytes(request.requestURI, gateway);
   const receipt = parseReceipt(bytes);
   const ids = receipt.inputs.map(input => input.cellId);
 
   // The notebook as it is now, before anything is re-run. Only the code is compared:
   // a notebook that has been run again is not an altered one.
-  const live = hashCode(extractInputs(await loadNotebook(receipt.notebook), ids));
-  const reran = await rerunNotebook(receipt.notebook);
+  const api = sandwormApi();
+  const live = hashCode(extractInputs(await loadNotebook(api, receipt.notebook), ids));
+  const reran = await rerunNotebook(api, receipt.notebook);
   const states = cellStates(reran, ids);
 
   const checks: Checks = {
@@ -56,8 +47,8 @@ async function check(request: { requestURI: string; requestHash: Hex }) {
 // ⬢ Validate
 // =====================================
 async function main() {
-  const { account, client } = wallet('VALIDATOR_PRIVATE_KEY');
-  const request = await findRequest(account.address, process.argv[2] as Hex | undefined);
+  const validator = wallet('VALIDATOR_PRIVATE_KEY');
+  const request = await findRequest(validator.account.address, process.argv[2] as Hex | undefined);
   const { receipt, checks, states, rerunAt } = await check(request);
   const response = score(checks);
 
@@ -73,23 +64,18 @@ async function main() {
     observed: states,
     validatedAt: new Date().toISOString(),
   });
-  const responseURI = await publish(report.bytes, `sandworm-validation-${request.requestHash.slice(2, 10)}.json`);
-
-  const chain = publicClient();
-  const { request: tx } = await chain.simulateContract({
-    account,
-    address: REGISTRIES.validation,
-    abi: VALIDATION_ABI,
-    functionName: 'validationResponse',
-    args: [request.requestHash, response, responseURI, report.requestHash, TAG],
+  const responseURI = await publish(report.bytes, `sandworm-validation-${request.requestHash.slice(2, 10)}.json`, pinning);
+  const { hash } = await trust.respondValidation(validator, {
+    requestHash: request.requestHash,
+    response,
+    responseURI,
+    responseHash: report.requestHash,
   });
-  const hash = await client.writeContract(tx);
-  await chain.waitForTransactionReceipt({ hash });
 
   saveState({ validationTx: hash });
   console.log(`Checks: ${JSON.stringify(checks)}`);
-  console.log(`Response ${response} posted by ${account.address}`);
-  console.log(`  tx ${txUrl(hash)}`);
+  console.log(`Response ${response} posted by ${validator.account.address}`);
+  console.log(`  tx ${trust.txUrl(hash)}`);
 }
 
 await main();

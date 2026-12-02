@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { canonicalJson, hashCanonical, normalizeText } from '../canonical.ts';
+import { canonicalJson, hashCanonical, normalizeText } from '../core/canonical.ts';
 
 test('key order does not change the canonical form or the hash', () => {
   const a = { b: 1, a: { d: [1, 2], c: 'x' } };
@@ -28,7 +28,7 @@ test('NaN and Infinity are refused', () => {
 });
 
 test('the run time is part of the input hash, the code hash ignores it', async () => {
-  const { hashCode, hashInputs } = await import('../inputs.ts');
+  const { hashCode, hashInputs } = await import('../core/hash.ts');
   const cells = [{ cellId: 'a', kind: 'sql', source: 'select 1', dataSource: null, dataframe: 'df' }];
   assert.notEqual(hashInputs(cells, '2026-10-13T10:00:00.000Z'), hashInputs(cells, '2026-10-13T11:00:00.000Z'));
   assert.equal(hashCode(cells), hashCode([...cells]));

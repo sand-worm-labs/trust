@@ -1,8 +1,11 @@
-// What one run of the scripts leaves behind for the next one, in out/state.json.
+// What one run of the scripts leaves behind for the next one, in out/state-<chain id>.json: an agent id
+// registered on one chain means nothing on another.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const FILE = new URL('../out/state.json', import.meta.url);
+import { trust } from './env.ts';
+
+const FILE = new URL(`../out/state-${trust.deployment.chain.id}.json`, import.meta.url);
 
 export type State = {
   agentId?: string;
@@ -34,6 +37,6 @@ export function saveState(patch: State): State {
 
 export function need<K extends keyof State>(state: State, key: K, script: string): NonNullable<State[K]> {
   const value = state[key];
-  if (value === undefined) throw new Error(`out/state.json has no ${key}: run ${script} first`);
+  if (value === undefined) throw new Error(`No ${key} saved for this chain: run ${script} first`);
   return value as NonNullable<State[K]>;
 }

@@ -2,19 +2,19 @@
 
 import type { Hex } from 'viem';
 
-import { addressUrl, tokenUrl, txUrl } from '../src/chain.ts';
-import { REGISTRIES } from '../src/config.ts';
+import { trust } from './env.ts';
 import { loadState } from './state.ts';
 
 // =====================================
 // ⬢ Links
 // =====================================
 const state = loadState();
+const { registries } = trust.deployment;
 
-console.log(`Identity registry   ${addressUrl(REGISTRIES.identity)}`);
-console.log(`Validation registry ${addressUrl(REGISTRIES.validation)}`);
-if (state.agentId) console.log(`Agent ${state.agentId}             ${tokenUrl(REGISTRIES.identity, BigInt(state.agentId))}`);
-if (state.registrationTx) console.log(`Registration tx     ${txUrl(state.registrationTx as Hex)}`);
-if (state.requestTx) console.log(`Validation request  ${txUrl(state.requestTx as Hex)}`);
-if (state.validationTx) console.log(`Validation response ${txUrl(state.validationTx as Hex)}`);
+console.log(`Identity registry   ${trust.addressUrl(registries.identity)}`);
+console.log(`Validation registry ${trust.addressUrl(registries.validation)}`);
+if (state.agentId) console.log(`Agent ${state.agentId}             ${trust.tokenUrl(BigInt(state.agentId))}`);
+if (state.registrationTx) console.log(`Registration tx     ${trust.txUrl(state.registrationTx as Hex)}`);
+if (state.requestTx) console.log(`Validation request  ${trust.txUrl(state.requestTx as Hex)}`);
+if (state.validationTx) console.log(`Validation response ${trust.txUrl(state.validationTx as Hex)}`);
 console.log('Agent explorer      https://erc-8004.quicknode.com (search the agent id)');

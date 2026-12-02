@@ -3,11 +3,13 @@
 import { keccak256, stringToBytes, type Hex } from 'viem';
 
 import { canonicalJson, type Json } from './canonical.ts';
-import { agentRegistry, chain } from './config.ts';
-import { hashCode, hashInputs, type CellInput } from './inputs.ts';
+import { agentRegistry, type Deployment } from './deployment.ts';
+import { hashCode, hashInputs, type CellInput } from './hash.ts';
 
 export const RECEIPT_TYPE = 'sandworm-input-receipt/v1';
 export const REPORT_TYPE = 'sandworm-validation/v1';
+// What a validator's response is tagged with onchain
+export const TAG = 'sandworm-inputs-v1';
 
 export type Receipt = {
   type: typeof RECEIPT_TYPE;
@@ -37,14 +39,14 @@ const NOTE =
 // =====================================
 export type ReceiptDraft = Pick<Receipt, 'agentId' | 'finding' | 'notebook' | 'inputs' | 'ranAt' | 'blockNumber'>;
 
-export function buildReceipt(draft: ReceiptDraft): { receipt: Receipt; bytes: Uint8Array; requestHash: Hex } {
+export function buildReceipt(draft: ReceiptDraft, deployment: Deployment): { receipt: Receipt; bytes: Uint8Array; requestHash: Hex } {
   const receipt: Receipt = {
     type: RECEIPT_TYPE,
-    agentRegistry: agentRegistry(),
+    agentRegistry: agentRegistry(deployment),
     ...draft,
     codeHash: hashCode(draft.inputs),
     inputHash: hashInputs(draft.inputs, draft.ranAt),
-    chainId: chain().id,
+    chainId: deployment.chain.id,
     createdAt: new Date().toISOString(),
     commitsTo: 'inputs',
     note: NOTE,
